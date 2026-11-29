@@ -90,8 +90,28 @@ for (this_country in countries) {
 
   print(paste0("Testing ", this_country))
 
+  print(paste0("Testing ", this_country, " rowsums of allocation matrices"))
+  # Verify that rowsums of all C_* matrices is the unit vector
+  rowsums <- C_this_country |>
+    tidyr::pivot_longer(cols = dplyr::any_of(c("C_Y", "C_EIOU")),
+                        names_to = "matnames",
+                        values_to = "matvals") |>
+    dplyr::mutate(
+      rowsums = matsbyname::rowsums_byname(matvals),
+      matvals = NULL
+    ) |>
+    matsindf::expand_to_tidy(matvals = "rowsums") |>
+    dplyr::mutate(
+      OneMinus = rowsums - 1,
+      Equal1 = abs(OneMinus) <= tol
+    )
+  stopifnot(all(rowsums$Equal1))
+
+
+
   # Make a single data frame
 
+  print(paste0("Testing ", this_country, " allocation matrices match"))
   df_this_country <- Yf_this_country |>
     dplyr::rename(
       Y___Final = Y,

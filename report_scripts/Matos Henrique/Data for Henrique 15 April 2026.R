@@ -15,7 +15,13 @@
 conn <- PFUPipelineTools::get_mexerdb_conn(user = "dbcreator")
 on.exit(DBI::dbDisconnect(conn))
 
-henrique_dir <- file.path("~", "Desktop", "For Henrique")
+henrique_dir <- file.path("~",
+                          "OneDrive - University of Leeds",
+                          "Fellowship 1960-2015 PFU database research",
+                          "Output Data",
+                          "v3.0",
+                          "For Henrique")
+file.exists(henrique_dir)
 
 countries <- c("PRT", "WRLD")
 years <- 1971:2020
