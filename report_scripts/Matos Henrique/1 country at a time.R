@@ -49,7 +49,25 @@ for (n_countries in 1:length(countries)) {
     collect = TRUE,
     conn = conn)
 
+  print(paste0("Downloading etai matrices"))
+  etai <- PFUPipelineTools::pl_filter_collect(
+    db_table_name = "Etai",
+    version_string = versn_string,
+    Dataset == "CL-PFU IEA",
+    EnergyType == "E",
+    Year %in% years,
+    Country %in% these_countries,
+    IncludesNEU == TRUE,
+    LastStage == "Useful",
+    create_matsindf = TRUE,
+    collect = TRUE,
+    conn = conn)
+
   value_cols <- c("R", "U", "U_feed", "U_EIOU", "r_EIOU", "V", "Y", "S_units")
+
+
+
+
 
   # Sum details matrices
   YfuEEIOUfudetails_sum <- YfuUEIOUfudetails |>
