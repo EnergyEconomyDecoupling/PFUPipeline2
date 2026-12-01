@@ -13,6 +13,8 @@ versn_string <- "v3.0"
 # years <- 1971:2020
 years <- 1971
 
+n_countries <- 2 # To get AGO and ALB.
+
 for (n_countries in 1:length(countries)) {
   these_countries <- countries[1:n_countries]
 
