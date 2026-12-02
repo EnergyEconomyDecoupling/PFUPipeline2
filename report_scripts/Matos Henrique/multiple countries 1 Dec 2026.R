@@ -67,25 +67,38 @@ for (n_countries in 1:length(countries)) {
 
   value_cols <- c("R", "U", "U_feed", "U_EIOU", "r_EIOU", "V", "Y", "S_units")
 
+  # # Make a single data frame
+  # df <- ruvy |>
+  #   tidyr::pivot_wider(
+  #     names_from = LastStage,
+  #     values_from = dplyr::all_of(value_cols),
+  #     names_glue = "{.value}___{LastStage}"
+  #   ) |>
+  #   dplyr::mutate(
+  #     LastStage = "FU"
+  #   ) |>
+  #   dplyr::left_join(YfuUEIOUfudetails |>
+  #                      dplyr::mutate(LastStage = "FU"),
+  #                    by = c("Dataset", "ValidFromVersion", "ValidToVersion",
+  #                           "Country", "Method", "EnergyType", "LastStage", "Year")) |>
+  #   dplyr::left_join(etai |>
+  #                      dplyr::mutate(LastStage = "FU"),
+  #                    by = c("Dataset", "ValidFromVersion", "ValidToVersion",
+  #                           "Country", "Method", "EnergyType", "LastStage", "IncludesNEU", "Year")) |>
+  #   calc_C_Y_C_EIOU_2()
+
+
+
   # Make a single data frame
   df <- ruvy |>
-    tidyr::pivot_wider(
-      names_from = LastStage,
-      values_from = dplyr::all_of(value_cols),
-      names_glue = "{.value}___{LastStage}"
-    ) |>
-    dplyr::mutate(
-      LastStage = "FU"
-    ) |>
-    dplyr::left_join(YfuUEIOUfudetails |>
-                       dplyr::mutate(LastStage = "FU"),
+    dplyr::filter(LastStage == Recca::all_stages$useful) |>
+    dplyr::left_join(YfuUEIOUfudetails,
                      by = c("Dataset", "ValidFromVersion", "ValidToVersion",
                             "Country", "Method", "EnergyType", "LastStage", "Year")) |>
-    dplyr::left_join(etai |>
-                       dplyr::mutate(LastStage = "FU"),
+    dplyr::left_join(etai,
                      by = c("Dataset", "ValidFromVersion", "ValidToVersion",
                             "Country", "Method", "EnergyType", "LastStage", "IncludesNEU", "Year")) |>
-    Recca::calc_C_Y_C_EIOU()
+    calc_C_Y_C_EIOU_2()
 
 
 
