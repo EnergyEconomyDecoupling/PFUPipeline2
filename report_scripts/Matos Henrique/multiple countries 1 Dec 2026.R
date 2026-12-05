@@ -13,7 +13,7 @@ versn_string <- "v3.0"
 # years <- 1971:2020
 years <- 1971:1972
 
-n_countries <- 20 # To get AGO and ALB.
+n_countries <- 2 # To get AGO and ALB.
 
 for (n_countries in 1:length(countries)) {
   these_countries <- countries[1:n_countries]
@@ -90,16 +90,21 @@ for (n_countries in 1:length(countries)) {
 
 
   # Make a single data frame
-  df <- ruvy |>
-    dplyr::filter(LastStage == Recca::all_stages$useful) |>
-    dplyr::left_join(YfuUEIOUfudetails,
-                     by = c("Dataset", "ValidFromVersion", "ValidToVersion",
-                            "Country", "Method", "EnergyType", "LastStage", "Year")) |>
+  # df <- ruvy |>
+  #   dplyr::filter(LastStage == Recca::all_stages$useful) |>
+  #   dplyr::left_join(YfuUEIOUfudetails,
+  #                    by = c("Dataset", "ValidFromVersion", "ValidToVersion",
+  #                           "Country", "Method", "EnergyType", "LastStage", "Year")) |>
+  #   dplyr::left_join(etai,
+  #                    by = c("Dataset", "ValidFromVersion", "ValidToVersion",
+  #                           "Country", "Method", "EnergyType", "LastStage", "IncludesNEU", "Year")) |>
+  #   calc_C_Y_C_EIOU_2()
+
+  df <- YfuUEIOUfudetails |>
     dplyr::left_join(etai,
                      by = c("Dataset", "ValidFromVersion", "ValidToVersion",
-                            "Country", "Method", "EnergyType", "LastStage", "IncludesNEU", "Year")) |>
-    calc_C_Y_C_EIOU_2()
-
+                            "Country", "Method", "EnergyType", "LastStage", "Year")) |>
+    Recca::calc_C_Y_C_EIOU()
 
 
 
