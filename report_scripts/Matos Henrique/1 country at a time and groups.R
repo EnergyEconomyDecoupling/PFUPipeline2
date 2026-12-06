@@ -14,8 +14,9 @@ versn_string <- "v3.0"
 years <- 1971
 
 # n_countries <- 2 # To get AGO and ALB.
+n_countries <- 38
 
-for (n_countries in 2:length(countries)) {
+for (n_countries in 39:length(countries)) {
   these_countries <- countries[1:n_countries]
   print(paste("Working on:", paste0(these_countries, collapse = ", ")))
 
@@ -117,16 +118,20 @@ for (n_countries in 2:length(countries)) {
       # Now calculate the allocation matrices
       C_Y = matsbyname::matrixproduct_byname(Y_f_vec_hat_inv, Y_f_details),
       C_EIOU = matsbyname::matrixproduct_byname(U_EIOU_f_vec_hat_inv, U_EIOU_f_details)
-    )
+    ) |>
+    dplyr::arrange(Country, Year)
+
   # Check each country using the Recca function.
   # aggregate = FALSE eliminates the aggregation step.
   df_recca_individ <- YfuUEIOUfudetails |>
     dplyr::left_join(etai, by = c("Dataset", "ValidFromVersion", "ValidToVersion",
                                   "Country", "Method", "EnergyType", "LastStage", "Year")) |>
-    Recca::calc_C_Y_C_EIOU(aggregate = FALSE)
+    Recca::calc_C_Y_C_EIOU(aggregate = FALSE) |>
+    dplyr::arrange(Country, Year)
   # Check that allocation matrices are equal
   assertthat::assert_that(nrow(df_manual_individ) == nrow(df_recca_individ))
   for (i_row in 1:nrow(df_recca_individ)) {
+
     assertthat::assert_that(matsbyname::equal_byname(df_recca_individ$C_Y[[i_row]],
                                                      df_manual_individ$C_Y[[i_row]],
                                                      tol = 1e-10))
@@ -168,12 +173,14 @@ for (n_countries in 2:length(countries)) {
       # Now calculate the allocation matrices
       C_Y = matsbyname::matrixproduct_byname(Y_f_vec_hat_inv, Y_f_details),
       C_EIOU = matsbyname::matrixproduct_byname(U_EIOU_f_vec_hat_inv, U_EIOU_f_details)
-    )
+    ) |>
+    dplyr::arrange(Year)
 
   df_recca_agg <- YfuUEIOUfudetails |>
     dplyr::left_join(etai, by = c("Dataset", "ValidFromVersion", "ValidToVersion",
                                   "Country", "Method", "EnergyType", "LastStage", "Year")) |>
-    Recca::calc_C_Y_C_EIOU()
+    Recca::calc_C_Y_C_EIOU() |>
+    dplyr::arrange(Year)
 
   # Check that aggregate allocation matrices are equal
   assertthat::assert_that(nrow(df_manual_agg) == nrow(df_recca_agg))
@@ -186,7 +193,7 @@ for (n_countries in 2:length(countries)) {
                                                      tol = 1e-10))
   }
   print("Success!")
-  print()
+  print("")
 }
 
 
