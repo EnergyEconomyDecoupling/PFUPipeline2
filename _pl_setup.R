@@ -44,8 +44,8 @@ if (!("WRLD" %in% countries) & !("WRLD" %in% additional_exemplar_countries)) {
 
 # Years ------------------------------------------------------------------------
 
-# years <- 1960:2020
-years <- 2005
+years <- 1960:2020
+# years <- 2005
 
 # Set the years to provide exiobase coefficients
 years_exiobase <- 1995:2020
@@ -72,7 +72,7 @@ compress_data <- TRUE
 
 # Reset schema?
 # Think VERY CAREFULLY before setting this TRUE!
-reset_schema <- TRUE
+reset_schema <- FALSE
 # Set back to FALSE quickly, i.e. immediately after tar_make()!
 # Likely only need to set TRUE after start_over().
 
@@ -87,8 +87,8 @@ clpfu_dataset <- "CL-PFU"
 clpfu_iea_dataset <- "CL-PFU IEA"
 clpfu_mw_dataset <- "CL-PFU MW"
 clpfu_both_dataset <- "CL-PFU IEA+MW"
-clpfu_version <- "v2.0"
-# clpfu_version <- "v3.0"
+# clpfu_version <- "v2.0"
+clpfu_version <- "v3.0"
 
 # Tells what IEAEWEB dataset you are using
 iea_dataset <- "IEA EWEB"
