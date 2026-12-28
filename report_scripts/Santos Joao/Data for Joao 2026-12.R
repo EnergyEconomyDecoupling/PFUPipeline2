@@ -28,3 +28,41 @@
 conn <- PFUPipelineTools::get_scratchmdb_conn()
 on.exit(DBI::dbDisconnect(conn))
 
+# countries <- unlist(PFUPipelineTools::canonical_countries)
+
+countries <- "PRT"
+years <- 1995
+
+v_string <- "v3.0"
+output_folder <- file.path("~",
+                           "OneDrive - University of Leeds",
+                           "Fellowship 1960-2015 PFU database research",
+                           "Output Data",
+                           v_string,
+                           "For Joao")
+if (!file.exists(output_folder)) {
+  dir.create(output_folder)
+}
+
+
+eta_i <- PFUPipelineTools::pl_filter_collect(
+  version_string = v_string,
+  db_table_name = "Etai",
+  Dataset == "CL-PFU IEA+MW",
+  Country %in% countries,
+  EnergyType == "X",
+  Year %in% years,
+  create_matsindf = FALSE,
+  collect = TRUE,
+  conn = conn)
+
+
+
+eta_i |>
+  write.csv(file = file.path(output_folder,
+                             "Etai for Joao.csv"),
+            row.names = FALSE)
+
+
+
+DBI::dbDisconnect(conn)
