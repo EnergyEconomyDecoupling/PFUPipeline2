@@ -28,10 +28,11 @@
 conn <- PFUPipelineTools::get_scratchmdb_conn()
 on.exit(DBI::dbDisconnect(conn))
 
-# countries <- unlist(PFUPipelineTools::canonical_countries)
+# countries <- "PRT"
 
-countries <- "PRT"
-years <- 1995
+countries <- unlist(PFUPipelineTools::canonical_countries)
+
+years <- 1995:2020
 
 v_string <- "v3.0"
 output_folder <- file.path("~",
