@@ -1,0 +1,217 @@
+---
+title: "HPF discrepancy investigation for Ricardo Pinto"
+output: pdf_document
+author: Matthew Kuperus Heun
+date: "2027-01-01"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+## Introduction
+
+On 15 December 2026, Ricardo Pinto emailed with this query:
+
+> As discussed yesterday I found some discrepancies
+> between the values shown in figure 10 of the `MechWorkv3.0` file
+> you sent and the `U and V matrices for Ricardo` file you sent me
+> (you sent the file on 2026-10-24 16:59,
+> it is to big for me to send it by email)
+
+> In figure 10 there are 3 types of high-pressure fluids
+> produced by 5 different machines.
+> I will list the discrepancies I found for 2020:
+
+| Category | Figure 10 | U and V matrices |
+|---|---|---|
+| HPL [from Electric pumps] | Less than 4 EJ | 4.1 EJ (cell Q416885 of the file) |
+| HPNG [from Natural gas pipeline compressors] | Less than 1 EJ | 2.8 EJ (cell Q416887 of the file) |
+
+This file investigates that discrepancy, 
+focusing on `HPL [from Electric pumps]`.
+
+
+## Download data
+
+This code chunk downloads data from the CL-PFU database
+and saves locally.
+Doing so speeds further iterations of the analysis.
+This chunk is meant to be executed manually, 
+not necessarily when generating the report.
+
+```{r DownloadData, eval=FALSE}
+conn <- PFUPipelineTools::get_scratchmdb_conn()
+on.exit(DBI::dbDisconnect(conn))
+
+UEIOUVY_2020_data <- PFUPipelineTools::pl_filter_collect(
+  version_string = "v3.0",
+  db_table_name = "PSUTReAllChopAllDsAllGrAll",
+  Dataset == "CL-PFU IEA+MW",
+  Country == "World",
+  EnergyType == "E",
+  Year == 2020,
+  matname %in% c("V", "Y", "U_EIOU"),
+  IndustryAggregation == "Specified",
+  ProductAggregation == "Specified", 
+  create_matsindf = FALSE,
+  collect = TRUE,
+  conn = conn) |> 
+  dplyr::mutate(
+    value = value / 1e6 # Convert TJ to EJ everywhere
+  )
+
+saveRDS(UEIOUVY_2020_data, file = "UEIOUVY_2020_data.rds")
+
+DBI::dbDisconnect(conn)
+```
+
+
+## Load locally-saved data
+
+Load previously downloaded data.
+This chunk is fast and executes every time the report is generated.
+
+```{r LoadData}
+UEIOUVY_2020_data <- readRDS("UEIOUVY_2020_data.rds")
+```
+
+
+## Filter
+
+This next step gathers data for high-pressure fluids
+from either the **V** matrix or the **Y** matrix.
+
+```{r FilterData}
+hpf_prods <- c("HPA [from Air compressors]", 
+               "HPL [from Electric pumps]", 
+               "HPL [from Diesel pumps]", 
+               "HPNG [from Electric pipeline gas compressors]", 
+               "HPNG [from Natural gas pipeline gas compressors]")
+
+hpfVY_data <- UEIOUVY_2020_data |> 
+  dplyr::filter(
+    (matname == "V" & (j %in% hpf_prods)) | 
+      (matname == "Y" & (i %in% hpf_prods))
+  )
+```
+
+
+## Investigate
+
+Here, we begin the investigation.
+
+
+### HPL [from Electric pumps]
+
+First, let's look at the make matrix (**V**) data, 
+focusing on `HPL [from Electric pumps]`.
+These are the data reported in 
+the `U and V matrices for Ricardo` file.
+
+```{r HPLElectricPumpsV}
+HPLEPV_data <- hpfVY_data |> 
+  dplyr::filter(matname == "V", 
+                j == "HPL [from Electric pumps]") |>
+  dplyr::select(IncludesNEU, i, j, value)
+HPLEPV_data
+```
+As expected, these values are above 4 EJ.
+
+Next, let's look at the Final Demand matrix (**Y**) data.
+These are the data reported in 
+the `MechWorkv3.0` file (Figure 10).
+
+```{r HPLElectricPumpsY}
+HPLEPY_data <- hpfVY_data |> 
+  dplyr::filter(matname == "Y", 
+                i == "HPL [from Electric pumps]") |>
+  dplyr::select(IncludesNEU, i, j, value)
+HPLEPY_data
+```
+
+`HPL [from Electric pumps]` is used in many sectors. 
+Let's sum across the sectors, 
+essentially summing across the rows of the **Y** matrix.
+
+```{r SumHPLEPY}
+HPLEPY_data_sum <- HPLEPY_data |> 
+  dplyr::summarise(.by = c("IncludesNEU", "i"), valueY = sum(value))
+HPLEPY_data_sum
+```
+As expected, these data are less than 4 EJ, 
+as Ricardo noted.
+
+
+### Explaining the differences
+
+`HPL` made by `Electric pumps` (**V**) 
+can go to two places:
+Final Demand (**Y**) or Energy Industry Own Use (**U_EIOU**).
+Let's add **U_EIOU** to **Y** to get the full picture
+of where `HPL [from Electric pumps]` goes.
+
+The first step is to extract
+`HPL [from Electric pumps]` used 
+by the energy industry from the (**U_EIOU**) matrix.
+
+```{r HPLEPEIOU}
+HPLEPEIOU_data_sum <- UEIOUVY_2020_data |> 
+  dplyr::filter(matname == "U_EIOU" & (i == "HPL [from Electric pumps]")) |> 
+  dplyr::select(IncludesNEU, i, j, value) |> 
+  dplyr::summarise(.by = c("IncludesNEU", "i"), value = sum(value)) |> 
+  dplyr::rename(valueEIOU = value)
+HPLEPEIOU_data_sum
+```
+
+Now add the Energy Industry Own Use data (**U_EIOU**)
+to the Final Demand data (**Y**).
+
+```{r Reconcile}
+total_used <- dplyr::left_join(HPLEPY_data_sum, HPLEPEIOU_data_sum, 
+                 by = dplyr::join_by(IncludesNEU, i)) |> 
+  dplyr::mutate(
+    valueYEIOU = valueY + valueEIOU
+  )
+total_used
+```
+Compare to the energy made (**V** matrix).
+
+```{r CompareTotals}
+dplyr::full_join(
+  HPLEPV_data |> 
+    dplyr::select(-i, -j) |> 
+    dplyr::rename(valueV = value), 
+  total_used |> 
+    dplyr::select(-i, -valueY, -valueEIOU), 
+  by = dplyr::join_by(IncludesNEU)) |> 
+  dplyr::mutate(
+    diff = valueV - valueYEIOU
+  )
+```
+
+## Conclusion
+
+The differences between 
+`MechWorkv3.0` and
+`U and V matrices for Ricardo`
+are:
+
+- `U and V matrices for Ricardo` includes data from the make (**V**)
+  matrix which goes to both Final Demand (**Y** matrix) and
+  Energy Industry Own Use (**U_EIOU** matrix).
+- `MechWorkv3.0` includes data from the **Y** matrix only 
+  (ignoring Energy Industry Own Use).
+  
+Thus, data in `MechWorkv3.0` is smaller than data in 
+`U and V matrices for Ricardo`.
+Essentially, the difference between 
+`MechWorkv3.0` and
+`U and V matrices for Ricardo` 
+is whether Energy Industry Own Use 
+is included:
+"Yes" for `U and V matrices for Ricardo` 
+(thereby providing "gross" useful energy) and
+"No" for `MechWorkv3.0`
+(thereby providing "net" useful energy).
